@@ -45,6 +45,23 @@ function handleBuildTree() {
   }, 100);
 }
 
+function handleAnalyzeGcFromAlignment(seqIndex: 1 | 2) {
+  const seqId = store.analyzeGcFromAlignment(seqIndex, gcWindowSize.value);
+  if (seqId) {
+    gcSeqId.value = seqId;
+  }
+}
+
+function handleBuildTreeFromAlignment() {
+  const seqIds = store.buildTreeFromAlignment();
+  if (seqIds) {
+    isBuildingTree.value = true;
+    setTimeout(() => {
+      isBuildingTree.value = false;
+    }, 100);
+  }
+}
+
 function handleAddSequence() {
   if (!newSeqName.value.trim() || !newSeqData.value.trim()) return;
   const id = 'custom-' + Date.now();
@@ -201,6 +218,43 @@ function handleLoadMock() {
 
             <!-- Alignment Result -->
             <AlignmentView :result="store.alignmentResult" />
+
+            <!-- Quick Actions -->
+            <div
+              v-if="store.hasAlignmentResult"
+              class="pt-3 border-t border-gray-700"
+            >
+              <p class="text-xs text-gray-400 mb-2">快捷操作：基于当前比对序列</p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  @click="handleAnalyzeGcFromAlignment(1)"
+                  class="px-3 py-1.5 bg-cyan-900/50 hover:bg-cyan-800/50 text-cyan-300 text-xs rounded border border-cyan-700/50 transition-colors flex items-center gap-1"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
+                  GC分析: {{ store.lastAlignmentSeqNames.seq1Name }}
+                </button>
+                <button
+                  @click="handleAnalyzeGcFromAlignment(2)"
+                  class="px-3 py-1.5 bg-cyan-900/50 hover:bg-cyan-800/50 text-cyan-300 text-xs rounded border border-cyan-700/50 transition-colors flex items-center gap-1"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
+                  GC分析: {{ store.lastAlignmentSeqNames.seq2Name }}
+                </button>
+                <button
+                  @click="handleBuildTreeFromAlignment"
+                  class="px-3 py-1.5 bg-purple-900/50 hover:bg-purple-800/50 text-purple-300 text-xs rounded border border-purple-700/50 transition-colors flex items-center gap-1"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+                  </svg>
+                  构建进化树
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -210,6 +264,34 @@ function handleLoadMock() {
             <h2 class="text-sm font-semibold text-gray-300">GC含量分析</h2>
           </div>
           <div class="p-4 space-y-3">
+            <!-- Recommendation from Alignment -->
+            <div
+              v-if="store.hasAlignmentResult && !store.lastGcSeqId"
+              class="p-3 bg-cyan-900/20 border border-cyan-700/30 rounded-lg"
+            >
+              <p class="text-xs text-cyan-300 mb-2 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              推荐使用比对序列
+            </p>
+            <p class="text-xs text-gray-400 mb-2">检测到最近完成的比对结果，可直接使用以下序列：</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                @click="handleAnalyzeGcFromAlignment(1)"
+                class="px-2.5 py-1 bg-cyan-700/40 hover:bg-cyan-700/60 text-cyan-200 text-xs rounded transition-colors"
+              >
+                {{ store.lastAlignmentSeqNames.seq1Name }}
+              </button>
+              <button
+                @click="handleAnalyzeGcFromAlignment(2)"
+                class="px-2.5 py-1 bg-cyan-700/40 hover:bg-cyan-700/60 text-cyan-200 text-xs rounded transition-colors"
+              >
+                {{ store.lastAlignmentSeqNames.seq2Name }}
+              </button>
+            </div>
+          </div>
+
             <div class="flex items-center gap-3">
               <div class="flex-1">
                 <label class="block text-xs text-gray-400 mb-1">选择序列</label>
@@ -254,15 +336,49 @@ function handleLoadMock() {
       <section class="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
         <div class="px-4 py-2 bg-gray-800 border-b border-gray-700 flex items-center justify-between">
           <h2 class="text-sm font-semibold text-gray-300">系统发育树</h2>
-          <button
-            @click="handleBuildTree"
-            :disabled="isBuildingTree || store.sequences.length < 2"
-            class="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {{ isBuildingTree ? '构建中...' : '构建进化树' }}
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              v-if="store.hasAlignmentResult && !store.phyloTree"
+              @click="handleBuildTreeFromAlignment"
+              :disabled="isBuildingTree"
+              class="px-3 py-1.5 bg-purple-900/50 hover:bg-purple-800/50 text-purple-300 text-xs rounded border border-purple-700/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              基于比对序列构建
+            </button>
+            <button
+              @click="handleBuildTree"
+              :disabled="isBuildingTree || store.sequences.length < 2"
+              class="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ isBuildingTree ? '构建中...' : '构建进化树' }}
+            </button>
+          </div>
         </div>
         <div class="p-4">
+          <div
+            v-if="store.hasAlignmentResult && !store.phyloTree"
+            class="mb-3 p-3 bg-purple-900/20 border border-purple-700/30 rounded-lg"
+          >
+            <p class="text-xs text-purple-300 mb-2 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              推荐使用比对序列构建进化树
+            </p>
+            <p class="text-xs text-gray-400 mb-2">
+              检测到最近完成的比对：<span class="text-purple-300">{{ store.lastAlignmentSeqNames.seq1Name }}</span> vs <span class="text-purple-300">{{ store.lastAlignmentSeqNames.seq2Name }}</span>
+            </p>
+            <button
+              @click="handleBuildTreeFromAlignment"
+              :disabled="isBuildingTree"
+              class="px-3 py-1.5 bg-purple-700/40 hover:bg-purple-700/60 text-purple-200 text-xs rounded transition-colors disabled:opacity-50"
+            >
+              使用这2条序列构建
+            </button>
+          </div>
           <PhyloTree :tree="store.phyloTree" />
         </div>
       </section>

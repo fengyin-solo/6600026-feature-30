@@ -18,6 +18,9 @@ export const useSequenceStore = defineStore('sequence', () => {
   const phyloTree = ref<PhyloNode | null>(null);
   const selectedSeq1 = ref<string>('');
   const selectedSeq2 = ref<string>('');
+  const lastAlignmentSeq1 = ref<string>('');
+  const lastAlignmentSeq2 = ref<string>('');
+  const lastGcSeqId = ref<string>('');
 
   const alignmentIdentity = computed(() => {
     return alignmentResult.value ? alignmentResult.value.identity : 0;
@@ -47,6 +50,8 @@ export const useSequenceStore = defineStore('sequence', () => {
     if (!s1 || !s2) return;
 
     currentAlgorithm.value = algorithm;
+    lastAlignmentSeq1.value = seq1Id;
+    lastAlignmentSeq2.value = seq2Id;
 
     if (algorithm === 'nw') {
       alignmentResult.value = needlemanWunsch(s1.data, s2.data);
@@ -76,8 +81,42 @@ export const useSequenceStore = defineStore('sequence', () => {
   function analyzeGC(seqId: string, windowSize: number) {
     const seq = sequences.value.find(s => s.id === seqId);
     if (!seq) return;
+    lastGcSeqId.value = seqId;
     gcData.value = calculateGCContent(seq.data, windowSize);
   }
+
+  function analyzeGcFromAlignment(seqIndex: 1 | 2, windowSize: number = 50) {
+    const seqId = seqIndex === 1 ? lastAlignmentSeq1.value : lastAlignmentSeq2.value;
+    if (!seqId) return;
+    analyzeGC(seqId, windowSize);
+    return seqId;
+  }
+
+  function buildTreeFromAlignment() {
+    if (!lastAlignmentSeq1.value || !lastAlignmentSeq2.value) return;
+    const seqIds = [lastAlignmentSeq1.value, lastAlignmentSeq2.value];
+    const selectedSeqs = sequences.value.filter(s => seqIds.includes(s.id));
+    if (selectedSeqs.length < 2) return;
+
+    const seqData = selectedSeqs.map(s => ({ name: s.name, data: s.data }));
+    const distMatrix = calculateDistanceMatrix(seqData);
+    const names = selectedSeqs.map(s => s.name);
+    phyloTree.value = buildNJTree(distMatrix, names);
+    return seqIds;
+  }
+
+  const hasAlignmentResult = computed(() => {
+    return alignmentResult.value !== null && lastAlignmentSeq1.value && lastAlignmentSeq2.value;
+  });
+
+  const lastAlignmentSeqNames = computed(() => {
+    const s1 = sequences.value.find(s => s.id === lastAlignmentSeq1.value);
+    const s2 = sequences.value.find(s => s.id === lastAlignmentSeq2.value);
+    return {
+      seq1Name: s1?.name || '',
+      seq2Name: s2?.name || ''
+    };
+  });
 
   return {
     sequences,
@@ -87,13 +126,20 @@ export const useSequenceStore = defineStore('sequence', () => {
     phyloTree,
     selectedSeq1,
     selectedSeq2,
+    lastAlignmentSeq1,
+    lastAlignmentSeq2,
+    lastGcSeqId,
     alignmentIdentity,
     alignmentScore,
+    hasAlignmentResult,
+    lastAlignmentSeqNames,
     addSequence,
     removeSequence,
     runAlignment,
     loadMockSequences,
     buildTree,
-    analyzeGC
+    analyzeGC,
+    analyzeGcFromAlignment,
+    buildTreeFromAlignment
   };
 });
